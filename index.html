@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HOME EXPENSES | Our Home Finance</title>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="css/style.css">
+    <!-- PWA Meta Tags -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#6366f1">
+    <link rel="apple-touch-icon" href="assets/icons/icon-192x192.png">
+</head>
+<body>
+
+    <!-- 1. PIN ENTRY SCREEN -->
+    <div id="view-pin" class="view active">
+        <div class="pin-container glass-card">
+            <h1 class="brand-title">HOME EXPENSES</h1>
+            <p class="subtitle">Six people. One home. Every taka accounted for.</p>
+            
+            <div class="pin-display" id="pin-display">
+                <span class="dot"></span>
+                <span class="dot"></span>
+                <span class="dot"></span>
+                <span class="dot"></span>
+                <span class="dot"></span>
+                <span class="dot"></span>
+                <span class="dot"></span>
+            </div>
+            
+            <p id="pin-error" class="text-danger hidden">Incorrect PIN</p>
+            <div class="keypad">
+                <button class="key" onclick="enterPin(1)">1</button>
+                <button class="key" onclick="enterPin(2)">2</button>
+                <button class="key" onclick="enterPin(3)">3</button>
+                <button class="key" onclick="enterPin(4)">4</button>
+                <button class="key" onclick="enterPin(5)">5</button>
+                <button class="key" onclick="enterPin(6)">6</button>
+                <button class="key" onclick="enterPin(7)">7</button>
+                <button class="key" onclick="enterPin(8)">8</button>
+                <button class="key" onclick="enterPin(9)">9</button>
+                <button class="key text-danger" onclick="clearPin()">⌫</button>
+                <button class="key" onclick="enterPin(0)">0</button>
+                <button class="key text-success" onclick="submitPin()">✓</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. MEMBER SELECTION SCREEN (Hidden, bypassed by 7-digit PIN) -->
+    <div id="view-member-select" class="view hidden">
+        <div class="member-container">
+            <h2>Who are you?</h2>
+            <div class="member-grid" id="member-select-grid"></div>
+        </div>
+    </div>
+
+    <!-- 3. MAIN APP LAYOUT -->
+    <div id="view-app" class="view hidden app-layout">
+        
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>HOME EXPENSES</h2>
+                <p id="current-user-display">Hello, User</p>
+            </div>
+            <nav class="nav-menu">
+                <button class="nav-btn active" onclick="navigateTo('dashboard')">Dashboard</button>
+                <button class="nav-btn" onclick="navigateTo('expenses')">Expenses</button>
+                <button class="nav-btn" onclick="navigateTo('members')">Members</button>
+                <button class="nav-btn" onclick="navigateTo('settlement')">Settlement</button>
+                <button class="nav-btn" onclick="navigateTo('analytics')">Analytics</button>
+            </nav>
+            <div class="sidebar-footer">
+                <button class="nav-btn text-danger" onclick="logout()">Logout</button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <header class="top-header">
+                <button onclick="changeMonth(-1)">← Prev</button>
+                <h2 id="current-month-display">August 2026</h2>
+                <button onclick="changeMonth(1)">Next →</button>
+            </header>
+
+            <!-- DASHBOARD VIEW -->
+            <section id="page-dashboard" class="page active">
+                <div class="summary-cards">
+                    <div class="card glass-card">
+                        <h3>Total Expense</h3>
+                        <h2 id="dash-total">৳0</h2>
+                    </div>
+                    <div class="card glass-card">
+                        <h3>Your Share</h3>
+                        <h2 id="dash-share">৳0</h2>
+                    </div>
+                    <div class="card glass-card">
+                        <h3>You Paid</h3>
+                        <h2 id="dash-paid">৳0</h2>
+                    </div>
+                    <div class="card glass-card" id="dash-balance-card">
+                        <h3>Your Balance</h3>
+                        <h2 id="dash-balance">৳0</h2>
+                        <p id="dash-balance-text">Settled</p>
+                    </div>
+                </div>
+
+                <div class="dashboard-grid">
+                    <div class="recent-expenses glass-card">
+                        <div class="flex-between">
+                            <h3>Recent Expenses</h3>
+                            <button class="btn-primary" onclick="openExpenseModal()">+ Add Expense</button>
+                        </div>
+                        <div id="recent-expenses-list" class="list-container"></div>
+                    </div>
+                    
+                    <div class="quick-settlement glass-card">
+                        <h3>Pending Settlements</h3>
+                        <div id="quick-settlement-list" class="list-container"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- EXPENSES VIEW -->
+            <section id="page-expenses" class="page hidden">
+                <div class="flex-between">
+                    <h2>Expense History</h2>
+                    <button class="btn-primary" onclick="openExpenseModal()">+ Add Expense</button>
+                </div>
+                <div class="table-container glass-card mt-2">
+                    <table id="expenses-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Category</th>
+                                <th>Expense Name</th>
+                                <th>Paid By</th>
+                                <th>Amount</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="expenses-tbody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- MEMBERS VIEW -->
+            <section id="page-members" class="page hidden">
+                <h2>Member Contributions</h2>
+                <div class="member-cards-grid mt-2" id="members-overview-grid"></div>
+            </section>
+
+            <!-- SETTLEMENT VIEW -->
+            <section id="page-settlement" class="page hidden">
+                <h2>Who Pays Whom?</h2>
+                <p class="subtitle">Optimized algorithm to minimize transactions.</p>
+                <div id="settlement-container" class="settlement-grid mt-2"></div>
+            </section>
+
+            <!-- ANALYTICS VIEW -->
+            <section id="page-analytics" class="page hidden">
+                <h2>Analytics & Charts</h2>
+                <div class="charts-grid mt-2">
+                    <div class="chart-container glass-card">
+                        <h3>Category Breakdown</h3>
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                    <div class="chart-container glass-card">
+                        <h3>Daily Expenses</h3>
+                        <canvas id="dailyChart"></canvas>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- EXPENSE MODAL -->
+    <div id="expense-modal" class="modal hidden">
+        <div class="modal-content glass-card">
+            <h2>Add New Expense</h2>
+            <form id="expense-form" onsubmit="saveExpense(event)">
+                <div class="form-group">
+                    <label>Expense Name</label>
+                    <input type="text" id="exp-name" required placeholder="e.g., August Grocery">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Category</label>
+                        <select id="exp-category" required>
+                            <option value="🏠 House Rent">🏠 House Rent</option>
+                            <option value="⚡ Electricity">⚡ Electricity</option>
+                            <option value="🛒 Bazar / Groceries">🛒 Bazar / Groceries</option>
+                            <option value="🌐 WiFi / Internet">🌐 WiFi / Internet</option>
+                            <option value="💧 Water">💧 Water</option>
+                            <option value="🔥 Gas">🔥 Gas</option>
+                            <option value="🧹 Cleaning">🧹 Cleaning</option>
+                            <option value="🍔 Food">🍔 Food</option>
+                            <option value="📦 Other">📦 Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Amount (৳)</label>
+                        <input type="number" id="exp-amount" required min="1" oninput="updateSplitPreview()">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Paid By</label>
+                        <select id="exp-paidby" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label>Date</label>
+                        <input type="date" id="exp-date" required>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>Split Method</label>
+                    <select id="exp-split" onchange="toggleSplitOptions()">
+                        <option value="equal">Equal Split (All 6)</option>
+                        <option value="select">Select Members</option>
+                        <option value="custom">Custom Amount</option>
+                    </select>
+                </div>
+
+                <div id="split-options-container" class="split-box hidden"></div>
+
+                <div class="form-actions mt-2">
+                    <button type="button" class="btn-secondary" onclick="closeExpenseModal()">Cancel</button>
+                    <button type="submit" class="btn-primary" id="save-exp-btn">Save Expense</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATIONS -->
+    <div id="toast-container"></div>
+
+    <!-- Firebase SDKs -->
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>

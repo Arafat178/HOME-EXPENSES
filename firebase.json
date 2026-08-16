@@ -1,0 +1,16 @@
+{
+  "rules": {
+    "household": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      "expenses": {
+        "$monthId": {
+          ".indexOn": "timestamp",
+          "$expenseId": {
+            ".validate": "newData.hasChildren(['title', 'amount', 'paidBy']) && newData.child('amount').val() > 0"
+          }
+        }
+      }
+    }
+  }
+}
